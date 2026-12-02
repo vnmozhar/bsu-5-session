@@ -53,6 +53,17 @@ describe('schedule v05 data and dependent views', () => {
     assert.deepEqual(matchingEvents('2026-12-05', 'Уголовный процесс').map(({ time, kind, location, scheduleChange }) =>
       [time, kind, location, scheduleChange?.previousTime],
     ), [['12:40', 'Консультация', '407', undefined], ['14:10', 'Экзамен', '407', '12:40']])
+    assert.deepEqual(matchingEvents('2026-12-05', 'Международное частное право').filter(({ group }) =>
+      group.startsWith('СПС'),
+    ).map(({ kind, location, scheduleChange }) =>
+      [kind, location, scheduleChange?.previousLocation],
+    ), [['Консультация', '406', '604'], ['Экзамен', '406', '604']])
+    assert.deepEqual(matchingEvents('2026-12-04', 'Прокурорский надзор').map(({ time, location }) =>
+      [time, location],
+    ), [['12:40-14:00', '305'], ['14:10-15:30', '305']])
+    assert.deepEqual(matchingEvents('2026-12-04', 'Практикум по уголовному процессу').map(({ time, location }) =>
+      [time, location],
+    ), [['15:50-17:10', '309'], ['17:20-18:40', '309']])
   })
 
   it('includes all v05 room data for 30 November through 5 December without guessing omitted rooms', () => {
@@ -62,7 +73,7 @@ describe('schedule v05 data and dependent views', () => {
       ['2026-12-02', ['005', '217', '005', '217', '305', '305', '305', '305']],
       ['2026-12-03', ['313', '309', '309', '304', '304']],
       ['2026-12-04', ['502', '305', '305', '309', '309']],
-      ['2026-12-05', ['604', '604', '407', '407']],
+      ['2026-12-05', ['406', '406', '407', '407']],
     ])
 
     for (const [date, locations] of expectedLocations) {
