@@ -5,12 +5,13 @@ import { createServer } from 'vite'
 let server
 let officialSchedule
 let publicSubjects
+let scheduleOnlySubjectLinks
 let isScheduleEventVisible
 
 before(async () => {
   server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom' })
   ;({ officialSchedule } = await server.ssrLoadModule('/src/data/officialSchedule.ts'))
-  ;({ publicSubjects } = await server.ssrLoadModule('/src/data/publicSubjects.ts'))
+  ;({ publicSubjects, scheduleOnlySubjectLinks } = await server.ssrLoadModule('/src/data/publicSubjects.ts'))
   ;({ isScheduleEventVisible } = await server.ssrLoadModule('/src/data/scheduleVisibility.ts'))
 })
 
@@ -24,17 +25,18 @@ const matchingEvents = (date, subject, kind) =>
   )
 
 describe('schedule v05 data and dependent views', () => {
-  it('lists the practicum portal and Google Drive folder for criminal procedure', () => {
+  it('lists the practicum portal and Google Drive folder on the scheduled practicum subject', () => {
     const criminalProcedure = publicSubjects.find(({ id }) => id === 'criminal-procedure')
+    const practicumLinks = scheduleOnlySubjectLinks['Практикум по уголовному процессу']
 
     assert.ok(criminalProcedure)
+    assert.ok(practicumLinks)
     assert.equal(criminalProcedure.portalUrl, 'https://edulaw.bsu.by/course/view.php?id=431')
-    assert.ok(criminalProcedure.links.some(({ url }) =>
-      url === 'https://edulaw.bsu.by/course/view.php?id=428',
-    ))
-    assert.ok(criminalProcedure.links.some(({ url }) =>
-      url === 'https://drive.google.com/drive/folders/1yhaqeOMeVD-3FVR_CxzviqU_p0TiWXNu',
-    ))
+    assert.ok(!criminalProcedure.links.some(({ url }) => url === 'https://edulaw.bsu.by/course/view.php?id=428'))
+    assert.deepEqual(practicumLinks.map(({ url }) => url), [
+      'https://edulaw.bsu.by/course/view.php?id=428',
+      'https://drive.google.com/drive/folders/1yhaqeOMeVD-3FVR_CxzviqU_p0TiWXNu',
+    ])
   })
 
   it('keeps the explicit user resolutions and v05 additions', () => {
