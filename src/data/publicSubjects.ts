@@ -739,6 +739,14 @@ export const publicSubjects: readonly PublicSubject[] = [
         title: 'Материалы курса в Google Drive',
         url: 'https://drive.google.com/drive/folders/1eVN9TGZskkjHgI12CcsMfWnB6YAl2kll',
       },
+      {
+        title: 'Учебный портал БГУ: практикум по уголовному процессу',
+        url: 'https://edulaw.bsu.by/course/view.php?id=428',
+      },
+      {
+        title: 'Материалы практикума по уголовному процессу в Google Drive',
+        url: 'https://drive.google.com/drive/folders/1yhaqeOMeVD-3FVR_CxzviqU_p0TiWXNu',
+      },
     ],
     comments: [],
   },

@@ -24,6 +24,19 @@ const matchingEvents = (date, subject, kind) =>
   )
 
 describe('schedule v05 data and dependent views', () => {
+  it('lists the practicum portal and Google Drive folder for criminal procedure', () => {
+    const criminalProcedure = publicSubjects.find(({ id }) => id === 'criminal-procedure')
+
+    assert.ok(criminalProcedure)
+    assert.equal(criminalProcedure.portalUrl, 'https://edulaw.bsu.by/course/view.php?id=431')
+    assert.ok(criminalProcedure.links.some(({ url }) =>
+      url === 'https://edulaw.bsu.by/course/view.php?id=428',
+    ))
+    assert.ok(criminalProcedure.links.some(({ url }) =>
+      url === 'https://drive.google.com/drive/folders/1yhaqeOMeVD-3FVR_CxzviqU_p0TiWXNu',
+    ))
+  })
+
   it('keeps the explicit user resolutions and v05 additions', () => {
     assert.deepEqual(matchingEvents('2026-11-25', 'Семейное право', 'Экзамен').map(({ time, location, scheduleChange }) =>
       [time, location, scheduleChange?.previousTime, scheduleChange?.previousLocation],
