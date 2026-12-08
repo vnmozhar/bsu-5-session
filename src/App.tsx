@@ -1410,6 +1410,44 @@ function App() {
       <Text className="session-assessment-missing">Предметы не указаны</Text>
     )
   )
+  const renderNextSessionSubjects = (
+    controls: [string, { type: 'Экзамен' | 'Зачет'; format: string; source: string }][],
+  ) => (
+    controls.length > 0 ? (
+      <ul className="session-subject-list">
+        {controls.map(([name, control]) => {
+          const subject = subjectByName.get(name)
+          const scheduleOnlySubject = scheduleSubjectPaths.has(name)
+          const href = subject
+            ? `/subjects/${subject.id}`
+            : scheduleOnlySubject
+              ? scheduleSubjectPaths.get(name)
+              : null
+
+          return (
+            <li key={name}>
+              <div className="session-subject-row">
+                <span className="session-subject-title">
+                  {href ? (
+                    <a href={href}>{name}</a>
+                  ) : (
+                    <Text strong>{name}</Text>
+                  )}
+                </span>
+                <span className="session-assessment-schedule">
+                  <Tag color={control.type === 'Экзамен' ? 'blue' : 'green'}>
+                    {control.format}
+                  </Tag>
+                </span>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    ) : (
+      <Text className="session-assessment-missing">Предметы не указаны</Text>
+    )
+  )
   const courseworkDepartments = Array.from(
     publicSubjects.reduce<Map<string, typeof publicSubjects[number][]>>((departments, subject) => {
       if (subject.department) {
@@ -1931,48 +1969,14 @@ function App() {
                       <Title level={3}>Экзамены</Title>
                       <Tag color="blue">{nextExamControls.length}</Tag>
                     </div>
-                    <ul className="session-subject-list">
-                      {nextExamControls.map(([name, control]) => (
-                        <li key={name}>
-                          <div className="session-subject-row">
-                            <span className="session-subject-title">
-                              <a href={
-                                publicSubjects.find((subject) => subject.name === name)?.id
-                                  ? `/subjects/${publicSubjects.find((subject) => subject.name === name)?.id}`
-                                  : scheduleSubjectPaths.get(name) ?? '#'
-                              }>
-                                <Text strong>{name}</Text>
-                              </a>
-                            </span>
-                            <Text>{control.format}</Text>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    {renderNextSessionSubjects(nextExamControls)}
                   </article>
                   <article className="session-overview-item">
                     <div className="session-overview-item-heading">
                       <Title level={3}>Зачеты</Title>
                       <Tag color="green">{nextCreditControls.length}</Tag>
                     </div>
-                    <ul className="session-subject-list">
-                      {nextCreditControls.map(([name, control]) => (
-                        <li key={name}>
-                          <div className="session-subject-row">
-                            <span className="session-subject-title">
-                              <a href={
-                                publicSubjects.find((subject) => subject.name === name)?.id
-                                  ? `/subjects/${publicSubjects.find((subject) => subject.name === name)?.id}`
-                                  : scheduleSubjectPaths.get(name) ?? '#'
-                              }>
-                                <Text strong>{name}</Text>
-                              </a>
-                            </span>
-                            <Text>{control.format}</Text>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    {renderNextSessionSubjects(nextCreditControls)}
                   </article>
                 </>
               )}
