@@ -39,6 +39,7 @@ import {
   scheduleOnlySubjectLinks,
   scheduleOnlyCourseInfo,
   scheduleOnlyMaterials,
+  sessionRange,
   nextSessionRange,
   calendarRange,
   practiceRanges,
@@ -276,6 +277,16 @@ function formatScheduleDate(date: string) {
     month: 'long',
     year: 'numeric',
   })
+}
+
+function getActiveSessionLabel(today: string) {
+  if (today >= sessionRange.start && today <= sessionRange.end) {
+    return '4 КУРС · 7 СЕМЕСТР · ОСЕНЬ 2026'
+  }
+  if (today >= nextSessionRange.start && today <= nextSessionRange.end) {
+    return '4 КУРС · 8 СЕССИЯ'
+  }
+  return null
 }
 
 function getCountdownParts(targetDate: Date, now: Date) {
@@ -1013,6 +1024,10 @@ function App() {
       ? savedGroup
       : 'СПС'
   })
+  const [selectedOverviewSession, setSelectedOverviewSession] = useState<'7' | '8'>(
+    today >= nextSessionRange.start ? '8' : '7',
+  )
+  const activeSessionLabel = getActiveSessionLabel(today)
   const normalizedQuery = query.trim().toLocaleLowerCase('ru')
   const currentPath = window.location.pathname.replace(/\/+$/, '') || '/'
   const isSubjectPath = currentPath.startsWith('/subjects/')
@@ -1253,9 +1268,13 @@ function App() {
     (event) => event.date === effectiveSubjectDate,
   )
   const subjectByName = new Map(publicSubjects.map((subject) => [subject.name, subject]))
-  const sessionOverviewEvents = officialSchedule.filter((event) =>
-    isScheduleEventVisible(event.group, selectedGroup),
-  )
+  const sessionOverviewEvents = selectedOverviewSession === '7'
+    ? officialSchedule.filter((event) =>
+        event.date >= sessionRange.start &&
+        event.date <= sessionRange.end &&
+        isScheduleEventVisible(event.group, selectedGroup),
+      )
+    : []
   const subjectsFor = (events: typeof officialSchedule[number][]) =>
     Array.from(
       events.reduce((subjects, event) => {
@@ -1291,6 +1310,10 @@ function App() {
   })
   const examSubjects = subjectsFor(assessmentEvents.filter((event) => event.kind === 'Экзамен'))
   const creditSubjects = subjectsFor(assessmentEvents.filter((event) => event.kind === 'Зачет'))
+  const nextExamControls = Object.entries(nextSessionControls)
+    .filter(([, control]) => control.type === 'Экзамен')
+  const nextCreditControls = Object.entries(nextSessionControls)
+    .filter(([, control]) => control.type === 'Зачет')
   const noAssessmentSubjects = subjectsFor(
     sessionOverviewEvents.filter((event) => {
       if (event.kind === 'Экзамен' || event.kind === 'Зачет') return false
@@ -1544,6 +1567,31 @@ function App() {
           )}
 
         {!isSubjectPath && !isSchedulePath && (
+          <section className="standalone-practices" aria-labelledby="practices-title">
+            <div className="standalone-practices-heading">
+              <Text className="section-kicker">УЧЕБНЫЕ ПЕРИОДЫ</Text>
+              <Title id="practices-title" level={2}>Практики</Title>
+            </div>
+            <div className="practice-periods practice-periods--standalone">
+              <article className="practice-period-card">
+                <Text strong>Правоприменительная практика</Text>
+                <Text>1-13 февраля 2027</Text>
+                <a href="/materials/practice/application-law-enforcement-practice.doc" download>
+                  Скачать образец заявления
+                </a>
+              </article>
+              <article className="practice-period-card">
+                <Text strong>Профессионально-ориентированная практика</Text>
+                <Text>15-27 февраля 2027</Text>
+                <a href="/materials/practice/application-professional-oriented-practice.doc" download>
+                  Скачать образец заявления
+                </a>
+              </article>
+            </div>
+          </section>
+        )}
+
+        {!isSubjectPath && !isSchedulePath && (
           <ScheduleGroupSelector
             onChange={handleGroupChange}
             selectedGroup={selectedGroup}
@@ -1685,7 +1733,9 @@ function App() {
                   <CalendarOutlined />
                 </span>
                 <div>
-                  <Text className="section-kicker">4 КУРС · 7 СЕМЕСТР · ОСЕНЬ 2026</Text>
+                  {activeSessionLabel && (
+                    <Text className="section-kicker">{activeSessionLabel}</Text>
+                  )}
                   <Title id="schedule-title" level={2}>
                     Календарь сессии
                   </Title>
@@ -1707,10 +1757,19 @@ function App() {
                 </a>
               </div>
             </div>
-            <Text className="session-range">
-              Даты следующей сессии: с {formatScheduleDate(nextSessionRange.start)} по{' '}
-              {formatScheduleDate(nextSessionRange.end)}
-            </Text>
+            {activeSessionLabel && (
+              <Text className="session-range">
+                Даты сессии: с {formatScheduleDate(
+                  today >= nextSessionRange.start && today <= nextSessionRange.end
+                    ? nextSessionRange.start
+                    : sessionRange.start,
+                )} по {formatScheduleDate(
+                  today >= nextSessionRange.start && today <= nextSessionRange.end
+                    ? nextSessionRange.end
+                    : sessionRange.end,
+                )}
+              </Text>
+            )}
             <ScheduleKindSelector
               kinds={calendarEventKinds}
               onChange={handleEventKindsChange}
@@ -1793,30 +1852,91 @@ function App() {
             className="session-overview"
           >
             <div className="session-overview-heading">
-            <Text className="section-kicker">4 КУРС · 7 СЕМЕСТР · ОСЕНЬ 2026</Text>
-              <Title id="session-overview-title" level={2}>
-                Что в сессии
-              </Title>
+              <div className="session-overview-title-row">
+                <div>
+                  <Text className="section-kicker">
+                    {selectedOverviewSession === '7'
+                      ? '4 КУРС · 7 СЕМЕСТР · ОСЕНЬ 2026'
+                      : '4 КУРС · 8 СЕССИЯ'}
+                  </Text>
+                  <Title id="session-overview-title" level={2}>
+                    Что в сессии
+                  </Title>
+                </div>
+                <label className="session-overview-select">
+                  <Text>Сессия</Text>
+                  <select
+                    aria-label="Выбор сессии"
+                    onChange={(event) => setSelectedOverviewSession(event.target.value as '7' | '8')}
+                    value={selectedOverviewSession}
+                  >
+                    <option value="7">7-я сессия · 16.11-05.12.2026</option>
+                    <option value="8">8-я сессия · 19.04-08.05.2027</option>
+                  </select>
+                </label>
+              </div>
               <Text type="secondary">
                 СПСД и ХОЗ отмечены рядом с соответствующими предметами.
               </Text>
             </div>
             <div className="session-overview-grid">
-              <article className="session-overview-item">
-                <div className="session-overview-item-heading">
-                  <Title level={3}>Экзамены</Title>
-                  <Tag color="blue">{examSubjects.length}</Tag>
-                </div>
-                {renderSessionSubjects(examSubjects, 'assessment')}
-              </article>
-
-              <article className="session-overview-item">
-                <div className="session-overview-item-heading">
-                  <Title level={3}>Зачеты</Title>
-                  <Tag color="green">{creditSubjects.length}</Tag>
-                </div>
-                {renderSessionSubjects(creditSubjects, 'assessment')}
-              </article>
+              {selectedOverviewSession === '7' ? (
+                <>
+                  <article className="session-overview-item">
+                    <div className="session-overview-item-heading">
+                      <Title level={3}>Экзамены</Title>
+                      <Tag color="blue">{examSubjects.length}</Tag>
+                    </div>
+                    {renderSessionSubjects(examSubjects, 'assessment')}
+                  </article>
+                  <article className="session-overview-item">
+                    <div className="session-overview-item-heading">
+                      <Title level={3}>Зачеты</Title>
+                      <Tag color="green">{creditSubjects.length}</Tag>
+                    </div>
+                    {renderSessionSubjects(creditSubjects, 'assessment')}
+                  </article>
+                </>
+              ) : (
+                <>
+                  <article className="session-overview-item">
+                    <div className="session-overview-item-heading">
+                      <Title level={3}>Экзамены</Title>
+                      <Tag color="blue">{nextExamControls.length}</Tag>
+                    </div>
+                    <ul className="session-subject-list">
+                      {nextExamControls.map(([name, control]) => (
+                        <li key={name}>
+                          <div className="session-subject-row">
+                            <span className="session-subject-title">
+                              <Text strong>{name}</Text>
+                            </span>
+                            <Text>{control.format}</Text>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                  <article className="session-overview-item">
+                    <div className="session-overview-item-heading">
+                      <Title level={3}>Зачеты</Title>
+                      <Tag color="green">{nextCreditControls.length}</Tag>
+                    </div>
+                    <ul className="session-subject-list">
+                      {nextCreditControls.map(([name, control]) => (
+                        <li key={name}>
+                          <div className="session-subject-row">
+                            <span className="session-subject-title">
+                              <Text strong>{name}</Text>
+                            </span>
+                            <Text>{control.format}</Text>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                </>
+              )}
 
               <article className="session-overview-item">
                 <div className="session-overview-item-heading">
@@ -1986,7 +2106,7 @@ function App() {
                 </section>
               </article>
 
-              <article className="session-overview-item practice-overview">
+              <article hidden className="session-overview-item practice-overview">
                 <div className="session-overview-item-heading">
                   <Title level={3}>Практики</Title>
                 </div>
@@ -2121,7 +2241,9 @@ function App() {
             <a className="back-link" href="/">
               <ArrowLeftOutlined /> Календарь сессии
             </a>
-              <Text className="section-kicker">4 КУРС · 7 СЕМЕСТР · ОСЕНЬ 2026</Text>
+            {activeSessionLabel && (
+              <Text className="section-kicker">{activeSessionLabel}</Text>
+            )}
             <Title id="expanded-schedule-title" level={2}>
               Полное расписание
             </Title>
