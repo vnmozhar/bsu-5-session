@@ -88,6 +88,19 @@ export const calendarRange = {
   end: '2027-05-31',
 } as const
 
+export const practiceRanges = [
+  {
+    name: 'Правоприменительная практика',
+    start: '2027-02-01',
+    end: '2027-02-13',
+  },
+  {
+    name: 'Профессионально-ориентированная практика',
+    start: '2027-02-15',
+    end: '2027-02-27',
+  },
+] as const
+
 export interface DepartmentContact {
   department: string
   head: string

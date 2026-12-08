@@ -26,10 +26,10 @@ const matchingEvents = (date, subject, kind) =>
 
 describe('schedule v05 data and dependent views', () => {
   it('includes confirmed extramural retake days', () => {
-    assert.ok(matchingEvents('2026-12-19', 'Аграрное право', 'Экзамен').some((event) =>
+    assert.ok(matchingEvents('2026-12-19', 'Аграрное право', 'Пересдача').some((event) =>
       event.time === '12:00' && event.instructor === 'Кузьмич Н.П.',
     ))
-    assert.ok(matchingEvents('2027-01-16', 'Международное частное право', 'Экзамен').some((event) =>
+    assert.ok(matchingEvents('2027-01-16', 'Международное частное право', 'Пересдача').some((event) =>
       event.time === '11:00' && event.instructor === 'доц. Цегельник О.В.',
     ))
   })

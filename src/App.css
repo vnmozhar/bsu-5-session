@@ -755,6 +755,48 @@
   --schedule-kind-color: var(--schedule-kind-exam);
 }
 
+.schedule-kind-option--retake,
+.calendar-event-marker--retake {
+  --schedule-kind-color: #d46b08;
+}
+
+.calendar-grid-wrap {
+  min-width: 0;
+}
+
+.calendar-navigation {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 8px;
+}
+
+.calendar-navigation button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-primary-700);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+}
+
+.calendar-navigation button:hover:not(:disabled) {
+  border-color: var(--color-primary-500);
+  background: var(--color-primary-100);
+}
+
+.calendar-navigation button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .schedule-group-option.is-selected .schedule-group-choice-state {
   color: #fff;
 }
@@ -1222,6 +1264,17 @@ button.calendar-day {
 
 .practice-period .ant-typography-strong {
   color: var(--color-primary-900);
+}
+
+.practice-countdowns {
+  margin-top: 10px;
+}
+
+.practice-countdowns .ant-tag {
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 700;
 }
 
 .practice-requirements {

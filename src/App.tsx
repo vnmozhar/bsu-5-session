@@ -39,9 +39,9 @@ import {
   scheduleOnlySubjectLinks,
   scheduleOnlyCourseInfo,
   scheduleOnlyMaterials,
-  sessionRange,
   nextSessionRange,
   calendarRange,
+  practiceRanges,
   type PublicSubject,
 } from './data/publicSubjects'
 import {
@@ -74,6 +74,7 @@ const scheduleEventKindStyles: Record<string, { className: string; tagColor: str
   Консультация: { className: 'consultation', tagColor: 'geekblue' },
   Зачет: { className: 'credit', tagColor: 'gold' },
   Экзамен: { className: 'exam', tagColor: 'red' },
+  Пересдача: { className: 'retake', tagColor: 'orange' },
 }
 
 function getScheduleEventKindStyle(kind: string) {
@@ -289,6 +290,20 @@ function formatRemainingDays(days: number) {
       ? 'дня'
       : 'дней'
   return `${absoluteDays} ${suffix}`
+}
+
+function getPeriodCountdownLabel(
+  name: string,
+  range: { start: string; end: string },
+  today: string,
+) {
+  if (today < range.start) {
+    return `До начала ${name.toLocaleLowerCase('ru')} осталось ${formatRemainingDays(getDaysUntil(range.start, today))}`
+  }
+  if (today <= range.end) {
+    return `До окончания ${name.toLocaleLowerCase('ru')} осталось ${formatRemainingDays(getDaysUntil(range.end, today))}`
+  }
+  return null
 }
 
 function addDays(date: string, count: number) {
@@ -636,20 +651,15 @@ async function downloadWeekPdf(
   window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
 }
 
-function getCalendarMonthKeys() {
-  const start = parseScheduleDate(calendarRange.start)
-  const end = parseScheduleDate(calendarRange.end)
-  const months: string[] = []
+function getMonthKey(date: string) {
+  const parsedDate = parseScheduleDate(date)
+  return `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, '0')}`
+}
 
-  for (
-    const month = new Date(start.getFullYear(), start.getMonth(), 1);
-    month <= end;
-    month.setMonth(month.getMonth() + 1)
-  ) {
-    months.push(`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`)
-  }
-
-  return months
+function addMonths(monthKey: string, count: number) {
+  const [year, month] = monthKey.split('-').map(Number)
+  const result = new Date(year, month - 1 + count, 1)
+  return `${result.getFullYear()}-${String(result.getMonth() + 1).padStart(2, '0')}`
 }
 
 function CalendarGrid({
@@ -665,7 +675,14 @@ function CalendarGrid({
   onSelectDate: (date: string) => void
   showEventKinds?: boolean
 }) {
-  const months = getCalendarMonthKeys().map((monthKey) => {
+  const [monthCursor, setMonthCursor] = useState(() => getMonthKey(today))
+  const visibleMonthKeys = [monthCursor, addMonths(monthCursor, 1)].filter((monthKey) =>
+    monthKey >= getMonthKey(calendarRange.start) &&
+    monthKey <= getMonthKey(calendarRange.end),
+  )
+  const canMoveBack = visibleMonthKeys[0] > getMonthKey(calendarRange.start)
+  const canMoveForward = visibleMonthKeys[visibleMonthKeys.length - 1] < getMonthKey(calendarRange.end)
+  const months = visibleMonthKeys.map((monthKey) => {
     const [year, month] = monthKey.split('-').map(Number)
     const firstDay = new Date(year, month - 1, 1)
     const startOffset = (firstDay.getDay() + 6) % 7
@@ -685,13 +702,24 @@ function CalendarGrid({
   })
 
   return (
-    <div className="calendar-months">
-      {showEventKinds && events.some((event) => event.changeNotice) && (
-        <Text className="calendar-change-legend">
-          <span aria-hidden="true" className="calendar-change-marker">!</span>
-          Изменения расписания
-        </Text>
-      )}
+    <div className="calendar-grid-wrap">
+      <div className="calendar-navigation" aria-label="Навигация по месяцам">
+        <button
+          disabled={!canMoveBack}
+          onClick={() => setMonthCursor((cursor) => addMonths(cursor, -1))}
+          type="button"
+        >
+          <ArrowLeftOutlined /> Назад
+        </button>
+        <button
+          disabled={!canMoveForward}
+          onClick={() => setMonthCursor((cursor) => addMonths(cursor, 1))}
+          type="button"
+        >
+          Дальше <ArrowRightOutlined />
+        </button>
+      </div>
+      <div className="calendar-months">
       {months.map((month) => (
         <section
           aria-label={`Календарь: ${month.title}`}
@@ -763,6 +791,7 @@ function CalendarGrid({
           </div>
         </section>
       ))}
+      </div>
     </div>
   )
 }
@@ -886,6 +915,10 @@ function ScheduleKindSelector({
           )
         })}
       </Checkbox.Group>
+      <Text className="calendar-change-legend">
+        <span aria-hidden="true" className="calendar-change-marker">!</span>
+        Изменения расписания
+      </Text>
     </div>
   )
 }
@@ -952,8 +985,11 @@ function App() {
     today < nextSessionRange.start
       ? `До следующей сессии осталось ${formatRemainingDays(daysUntilNextSession)}`
       : today <= nextSessionRange.end
-        ? 'Следующая сессия уже идет'
-        : 'Следующая сессия завершилась'
+        ? `До окончания следующей сессии осталось ${formatRemainingDays(getDaysUntil(nextSessionRange.end, today))}`
+        : null
+  const practiceCountdownLabels = practiceRanges
+    .map((range) => getPeriodCountdownLabel(range.name, range, today))
+    .filter((label): label is string => Boolean(label))
   const currentTimeLabel = currentTime.toLocaleTimeString('ru-RU', {
     hour: '2-digit',
     minute: '2-digit',
@@ -1449,9 +1485,16 @@ function App() {
             <div className="hero-meta">
               <span className="hero-dot" />
               <Text>Публичная информация о дисциплинах</Text>
-              <Tag className="next-session-countdown" color="gold">
-                {nextSessionCountdown}
-              </Tag>
+              {nextSessionCountdown && (
+                <Tag className="next-session-countdown" color="gold">
+                  {nextSessionCountdown}
+                </Tag>
+              )}
+              {practiceCountdownLabels.map((label) => (
+                <Tag className="next-session-countdown" color="gold" key={label}>
+                  {label}
+                </Tag>
+              ))}
             </div>
           </div>
           <div className="hero-mark" aria-hidden="true">
@@ -1634,9 +1677,7 @@ function App() {
               </div>
             </div>
             <Text className="session-range">
-              Физически 5-я сессия (4 курс, 7 семестр): с {formatScheduleDate(sessionRange.start)} по{' '}
-              {formatScheduleDate(sessionRange.end)}
-              {' · '}Следующая 8-я сессия (4 курс): с {formatScheduleDate(nextSessionRange.start)} по{' '}
+              Даты следующей сессии: с {formatScheduleDate(nextSessionRange.start)} по{' '}
               {formatScheduleDate(nextSessionRange.end)}
             </Text>
             <ScheduleKindSelector
@@ -1928,6 +1969,13 @@ function App() {
                     <Text>15-27 февраля 2027</Text>
                   </div>
                 </div>
+                {practiceCountdownLabels.length > 0 && (
+                  <Space direction="vertical" size={6} className="practice-countdowns">
+                    {practiceCountdownLabels.map((label) => (
+                      <Tag color="gold" key={label}>{label}</Tag>
+                    ))}
+                  </Space>
+                )}
                 <Alert
                   className="practice-diary-callout"
                   message="Дневник практики"
