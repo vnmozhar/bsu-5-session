@@ -1025,7 +1025,7 @@ function App() {
       : 'СПС'
   })
   const [selectedOverviewSession, setSelectedOverviewSession] = useState<'7' | '8'>(
-    today >= nextSessionRange.start ? '8' : '7',
+    today >= sessionRange.start && today <= sessionRange.end ? '7' : '8',
   )
   const activeSessionLabel = getActiveSessionLabel(today)
   const normalizedQuery = query.trim().toLocaleLowerCase('ru')
@@ -1576,17 +1576,45 @@ function App() {
               <article className="practice-period-card">
                 <Text strong>Правоприменительная практика</Text>
                 <Text>1-13 февраля 2027</Text>
-                <a href="/materials/practice/application-law-enforcement-practice.doc" download>
-                  Скачать образец заявления
-                </a>
+                <a href="/materials/practice/application-law-enforcement-practice.doc" download>Заявление · DOC</a>
+                <a href="/materials/practice/guarantee-law-enforcement-practice.docx" download>Гарантийное письмо · DOCX</a>
               </article>
               <article className="practice-period-card">
                 <Text strong>Профессионально-ориентированная практика</Text>
                 <Text>15-27 февраля 2027</Text>
-                <a href="/materials/practice/application-professional-oriented-practice.doc" download>
-                  Скачать образец заявления
-                </a>
+                <a href="/materials/practice/application-professional-oriented-practice.doc" download>Заявление · DOC</a>
+                <a href="/materials/practice/application-both-practices.doc" download>Объединенное заявление · DOC</a>
+                <a href="/materials/practice/guarantee-both-practices.docx" download>Гарантийное письмо · DOCX</a>
               </article>
+            </div>
+            <Alert
+              className="practice-diary-callout"
+              message="Дневник практики"
+              description={
+                <>
+                  <strong>Дневник_бакалавриат_и_магистратура_НОВЫЙ_ВАРИАНТ_2026.doc</strong>
+                  {' '}является дневником практики. Печатать на A4 в существующем размере документа, не уменьшать масштаб. Бумажную копию можно получить лично в деканате, кабинет 401.
+                  <a
+                    className="practice-diary-download"
+                    download
+                    href="/materials/practice/Дневник_бакалавриат_и_магистратура_НОВЫЙ_ВАРИАНТ_2026.doc"
+                  >
+                    <DownloadOutlined /> Скачать дневник практики (DOC)
+                  </a>
+                </>
+              }
+              showIcon
+              type="info"
+            />
+            <div className="practice-requirements-grid">
+              <ul className="practice-requirements">
+                <li>Отдельное заявление на каждый вид практики.</li>
+                <li>Гарантийное письмо от организации; при прохождении обеих практик в одной организации достаточно одного письма.</li>
+                <li>При прохождении по месту работы нужна справка с места работы о занимаемой должности.</li>
+              </ul>
+              <Text className="session-overview-note">
+                Документы подать до 4 декабря 2026. Объявление рекомендует выбрать одну организацию для обеих практик.
+              </Text>
             </div>
           </section>
         )}
@@ -1909,7 +1937,13 @@ function App() {
                         <li key={name}>
                           <div className="session-subject-row">
                             <span className="session-subject-title">
-                              <Text strong>{name}</Text>
+                              <a href={
+                                publicSubjects.find((subject) => subject.name === name)?.id
+                                  ? `/subjects/${publicSubjects.find((subject) => subject.name === name)?.id}`
+                                  : scheduleSubjectPaths.get(name) ?? '#'
+                              }>
+                                <Text strong>{name}</Text>
+                              </a>
                             </span>
                             <Text>{control.format}</Text>
                           </div>
@@ -1927,7 +1961,13 @@ function App() {
                         <li key={name}>
                           <div className="session-subject-row">
                             <span className="session-subject-title">
-                              <Text strong>{name}</Text>
+                              <a href={
+                                publicSubjects.find((subject) => subject.name === name)?.id
+                                  ? `/subjects/${publicSubjects.find((subject) => subject.name === name)?.id}`
+                                  : scheduleSubjectPaths.get(name) ?? '#'
+                              }>
+                                <Text strong>{name}</Text>
+                              </a>
                             </span>
                             <Text>{control.format}</Text>
                           </div>
@@ -1938,13 +1978,16 @@ function App() {
                 </>
               )}
 
-              <article className="session-overview-item">
-                <div className="session-overview-item-heading">
-                  <Title level={3}>Дисциплины без указанной аттестации</Title>
-                </div>
-                {renderSessionSubjects(noAssessmentSubjects, 'noAssessment')}
-              </article>
+              {selectedOverviewSession === '7' && (
+                <article className="session-overview-item">
+                  <div className="session-overview-item-heading">
+                    <Title level={3}>Дисциплины без указанной аттестации</Title>
+                  </div>
+                  {renderSessionSubjects(noAssessmentSubjects, 'noAssessment')}
+                </article>
+              )}
 
+              {selectedOverviewSession === '7' && (
               <div className="session-overview-support-column">
               <article className="session-overview-item">
                 <div className="session-overview-item-heading">
@@ -2232,6 +2275,7 @@ function App() {
                 </div>
               </article>
               </div>
+              )}
             </div>
           </section>
         )}

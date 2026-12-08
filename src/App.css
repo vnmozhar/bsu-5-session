@@ -1436,6 +1436,14 @@ button.calendar-day {
   font-weight: 700;
 }
 
+.practice-requirements-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.6fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 12px;
+}
+
 .practice-requirements {
   display: grid;
   gap: 6px;
@@ -2789,6 +2797,10 @@ button.calendar-day {
 
   .practice-periods--standalone,
   .session-overview-title-row {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-requirements-grid {
     grid-template-columns: 1fr;
   }
 
