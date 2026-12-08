@@ -40,6 +40,8 @@ import {
   scheduleOnlyCourseInfo,
   scheduleOnlyMaterials,
   sessionRange,
+  nextSessionRange,
+  calendarRange,
   type PublicSubject,
 } from './data/publicSubjects'
 import {
@@ -268,6 +270,25 @@ function formatScheduleDate(date: string) {
     month: 'long',
     year: 'numeric',
   })
+}
+
+function getDaysUntil(date: string, today: string) {
+  const millisecondsPerDay = 24 * 60 * 60 * 1000
+  const target = parseScheduleDate(date)
+  const current = parseScheduleDate(today)
+  return Math.ceil((target.getTime() - current.getTime()) / millisecondsPerDay)
+}
+
+function formatRemainingDays(days: number) {
+  const absoluteDays = Math.abs(days)
+  const mod10 = absoluteDays % 10
+  const mod100 = absoluteDays % 100
+  const suffix = mod10 === 1 && mod100 !== 11
+    ? 'день'
+    : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+      ? 'дня'
+      : 'дней'
+  return `${absoluteDays} ${suffix}`
 }
 
 function addDays(date: string, count: number) {
@@ -615,9 +636,9 @@ async function downloadWeekPdf(
   window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
 }
 
-function getSessionMonthKeys() {
-  const start = parseScheduleDate(sessionRange.start)
-  const end = parseScheduleDate(sessionRange.end)
+function getCalendarMonthKeys() {
+  const start = parseScheduleDate(calendarRange.start)
+  const end = parseScheduleDate(calendarRange.end)
   const months: string[] = []
 
   for (
@@ -644,7 +665,7 @@ function CalendarGrid({
   onSelectDate: (date: string) => void
   showEventKinds?: boolean
 }) {
-  const months = getSessionMonthKeys().map((monthKey) => {
+  const months = getCalendarMonthKeys().map((monthKey) => {
     const [year, month] = monthKey.split('-').map(Number)
     const firstDay = new Date(year, month - 1, 1)
     const startOffset = (firstDay.getDay() + 6) % 7
@@ -690,10 +711,6 @@ function CalendarGrid({
               }
 
               const date = `${month.key}-${String(day).padStart(2, '0')}`
-              if (date < sessionRange.start || date > sessionRange.end) {
-                return <span aria-hidden="true" key={date} />
-              }
-
               const dayEvents = events.filter((event) => event.date === date)
               const eventKinds = [...new Set(dayEvents.map((event) => event.kind))]
               const hasScheduleChange = dayEvents.some((event) => event.changeNotice)
@@ -733,7 +750,12 @@ function CalendarGrid({
                   )}
                 </button>
               ) : (
-                <span className="calendar-day" key={date}>
+                <span
+                  aria-label={`${formatScheduleDate(date)}: занятий и контролей нет`}
+                  className={`calendar-day calendar-empty-day${date < today ? ' is-past' : ''}${date === today ? ' is-today' : ''}`}
+                  key={date}
+                  title="Нет занятий и контролей"
+                >
                   {day}
                 </span>
               )
@@ -925,6 +947,13 @@ function App() {
     day: 'numeric',
     month: 'long',
   })
+  const daysUntilNextSession = getDaysUntil(nextSessionRange.start, today)
+  const nextSessionCountdown =
+    today < nextSessionRange.start
+      ? `До следующей сессии осталось ${formatRemainingDays(daysUntilNextSession)}`
+      : today <= nextSessionRange.end
+        ? 'Следующая сессия уже идет'
+        : 'Следующая сессия завершилась'
   const currentTimeLabel = currentTime.toLocaleTimeString('ru-RU', {
     hour: '2-digit',
     minute: '2-digit',
@@ -1420,6 +1449,9 @@ function App() {
             <div className="hero-meta">
               <span className="hero-dot" />
               <Text>Публичная информация о дисциплинах</Text>
+              <Tag className="next-session-countdown" color="gold">
+                {nextSessionCountdown}
+              </Tag>
             </div>
           </div>
           <div className="hero-mark" aria-hidden="true">
@@ -1604,6 +1636,8 @@ function App() {
             <Text className="session-range">
               Физически 5-я сессия (4 курс, 7 семестр): с {formatScheduleDate(sessionRange.start)} по{' '}
               {formatScheduleDate(sessionRange.end)}
+              {' · '}Следующая 8-я сессия (4 курс): с {formatScheduleDate(nextSessionRange.start)} по{' '}
+              {formatScheduleDate(nextSessionRange.end)}
             </Text>
             <ScheduleKindSelector
               kinds={calendarEventKinds}

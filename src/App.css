@@ -70,9 +70,17 @@
 .hero-meta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 9px;
   color: var(--color-accent-teal-light);
   font-size: 13px;
+}
+
+.next-session-countdown {
+  margin: 0 0 0 4px;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 700;
 }
 
 .family-law-exam-alert {
@@ -818,6 +826,17 @@
   border-radius: 9px;
   color: var(--color-text-secondary);
   font-size: 12px;
+}
+
+.calendar-empty-day.is-past {
+  color: #9aa2aa;
+}
+
+.calendar-empty-day.is-today {
+  border: 1px solid var(--color-accent-gold-dark);
+  background: #fffaf0;
+  color: var(--color-primary-900);
+  font-weight: 800;
 }
 
 button.calendar-day {

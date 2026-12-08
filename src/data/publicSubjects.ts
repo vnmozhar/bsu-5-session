@@ -78,6 +78,16 @@ export const sessionRange = {
   end: '2026-12-05',
 } as const
 
+export const nextSessionRange = {
+  start: '2027-04-19',
+  end: '2027-05-08',
+} as const
+
+export const calendarRange = {
+  start: '2026-11-01',
+  end: '2027-05-31',
+} as const
+
 export interface DepartmentContact {
   department: string
   head: string
