@@ -274,10 +274,13 @@ function formatScheduleDate(date: string) {
 }
 
 function getCountdownParts(targetDate: Date, now: Date) {
-  const totalHours = Math.max(0, Math.ceil((targetDate.getTime() - now.getTime()) / (60 * 60 * 1000)))
+  const totalSeconds = Math.max(0, Math.ceil((targetDate.getTime() - now.getTime()) / 1000))
+  const totalHours = Math.floor(totalSeconds / (60 * 60))
   return {
     days: Math.floor(totalHours / 24),
     hours: totalHours % 24,
+    minutes: Math.floor((totalSeconds % (60 * 60)) / 60),
+    seconds: totalSeconds % 60,
   }
 }
 
@@ -940,7 +943,7 @@ function App() {
   const [enrollmentCodeCopyStatus, setEnrollmentCodeCopyStatus] = useState('')
   const [currentTime, setCurrentTime] = useState(() => new Date())
   useEffect(() => {
-    const timerId = window.setInterval(() => setCurrentTime(new Date()), 60_000)
+    const timerId = window.setInterval(() => setCurrentTime(new Date()), 1_000)
     return () => window.clearInterval(timerId)
   }, [])
   useEffect(() => {
@@ -1499,10 +1502,17 @@ function App() {
                     <strong>{card.parts.days}</strong>
                     <span>{formatCountUnit(card.parts.days, 'день', 'дня', 'дней')}</span>
                   </div>
-                  <div className="countdown-divider" aria-hidden="true">:</div>
                   <div className="countdown-value">
                     <strong>{card.parts.hours}</strong>
                     <span>{formatCountUnit(card.parts.hours, 'час', 'часа', 'часов')}</span>
+                  </div>
+                  <div className="countdown-value">
+                    <strong>{String(card.parts.minutes).padStart(2, '0')}</strong>
+                    <span>{formatCountUnit(card.parts.minutes, 'минута', 'минуты', 'минут')}</span>
+                  </div>
+                  <div className="countdown-value">
+                    <strong>{String(card.parts.seconds).padStart(2, '0')}</strong>
+                    <span>{formatCountUnit(card.parts.seconds, 'секунда', 'секунды', 'секунд')}</span>
                   </div>
                 </div>
               </article>
