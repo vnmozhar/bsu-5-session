@@ -1569,7 +1569,6 @@ function App() {
         {!isSubjectPath && !isSchedulePath && (
           <section className="standalone-practices" aria-labelledby="practices-title">
             <div className="standalone-practices-heading">
-              <Text className="section-kicker">УЧЕБНЫЕ ПЕРИОДЫ</Text>
               <Title id="practices-title" level={2}>Практики</Title>
             </div>
             <div className="practice-periods practice-periods--standalone">
