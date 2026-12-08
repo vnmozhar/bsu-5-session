@@ -273,37 +273,20 @@ function formatScheduleDate(date: string) {
   })
 }
 
-function getDaysUntil(date: string, today: string) {
-  const millisecondsPerDay = 24 * 60 * 60 * 1000
-  const target = parseScheduleDate(date)
-  const current = parseScheduleDate(today)
-  return Math.ceil((target.getTime() - current.getTime()) / millisecondsPerDay)
+function getCountdownParts(targetDate: Date, now: Date) {
+  const totalHours = Math.max(0, Math.ceil((targetDate.getTime() - now.getTime()) / (60 * 60 * 1000)))
+  return {
+    days: Math.floor(totalHours / 24),
+    hours: totalHours % 24,
+  }
 }
 
-function formatRemainingDays(days: number) {
-  const absoluteDays = Math.abs(days)
-  const mod10 = absoluteDays % 10
-  const mod100 = absoluteDays % 100
-  const suffix = mod10 === 1 && mod100 !== 11
-    ? 'день'
-    : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
-      ? 'дня'
-      : 'дней'
-  return `${absoluteDays} ${suffix}`
-}
-
-function getPeriodCountdownLabel(
-  name: string,
-  range: { start: string; end: string },
-  today: string,
-) {
-  if (today < range.start) {
-    return `До начала ${name.toLocaleLowerCase('ru')} осталось ${formatRemainingDays(getDaysUntil(range.start, today))}`
-  }
-  if (today <= range.end) {
-    return `До окончания ${name.toLocaleLowerCase('ru')} осталось ${formatRemainingDays(getDaysUntil(range.end, today))}`
-  }
-  return null
+function formatCountUnit(count: number, one: string, few: string, many: string) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
 }
 
 function addDays(date: string, count: number) {
@@ -980,16 +963,30 @@ function App() {
     day: 'numeric',
     month: 'long',
   })
-  const daysUntilNextSession = getDaysUntil(nextSessionRange.start, today)
-  const nextSessionCountdown =
-    today < nextSessionRange.start
-      ? `До следующей сессии осталось ${formatRemainingDays(daysUntilNextSession)}`
-      : today <= nextSessionRange.end
-        ? `До окончания следующей сессии осталось ${formatRemainingDays(getDaysUntil(nextSessionRange.end, today))}`
-        : null
-  const practiceCountdownLabels = practiceRanges
-    .map((range) => getPeriodCountdownLabel(range.name, range, today))
-    .filter((label): label is string => Boolean(label))
+  const countdownCards = [
+    {
+      title: 'До следующей сессии',
+      activeTitle: 'До окончания сессии',
+      range: nextSessionRange,
+    },
+    ...practiceRanges.map((range) => ({
+      title: `До начала: ${range.name}`,
+      activeTitle: `До окончания: ${range.name}`,
+      range,
+    })),
+  ].flatMap(({ title, activeTitle, range }) => {
+    const start = parseScheduleDate(range.start)
+    const end = parseScheduleDate(range.end)
+    end.setDate(end.getDate() + 1)
+
+    if (currentTime >= end) return []
+    const target = currentTime < start ? start : end
+    return [{
+      title: currentTime < start ? title : activeTitle,
+      target,
+      parts: getCountdownParts(target, currentTime),
+    }]
+  }).sort((first, second) => first.target.getTime() - second.target.getTime())
   const currentTimeLabel = currentTime.toLocaleTimeString('ru-RU', {
     hour: '2-digit',
     minute: '2-digit',
@@ -1485,22 +1482,33 @@ function App() {
             <div className="hero-meta">
               <span className="hero-dot" />
               <Text>Публичная информация о дисциплинах</Text>
-              {nextSessionCountdown && (
-                <Tag className="next-session-countdown" color="gold">
-                  {nextSessionCountdown}
-                </Tag>
-              )}
-              {practiceCountdownLabels.map((label) => (
-                <Tag className="next-session-countdown" color="gold" key={label}>
-                  {label}
-                </Tag>
-              ))}
             </div>
           </div>
           <div className="hero-mark" aria-hidden="true">
             <BookOutlined />
           </div>
         </section>}
+
+        {!isSubjectPath && !isSchedulePath && countdownCards.length > 0 && (
+          <section aria-label="Счетчики до учебных периодов" className="countdown-grid">
+            {countdownCards.map((card) => (
+              <article className="countdown-card" key={card.title}>
+                <Text className="countdown-title">{card.title}</Text>
+                <div className="countdown-values">
+                  <div className="countdown-value">
+                    <strong>{card.parts.days}</strong>
+                    <span>{formatCountUnit(card.parts.days, 'день', 'дня', 'дней')}</span>
+                  </div>
+                  <div className="countdown-divider" aria-hidden="true">:</div>
+                  <div className="countdown-value">
+                    <strong>{card.parts.hours}</strong>
+                    <span>{formatCountUnit(card.parts.hours, 'час', 'часа', 'часов')}</span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
 
         {currentPath === '/' &&
           currentTime.getTime() < familyLawMarkNoticeExpiresAt && (
@@ -1969,13 +1977,6 @@ function App() {
                     <Text>15-27 февраля 2027</Text>
                   </div>
                 </div>
-                {practiceCountdownLabels.length > 0 && (
-                  <Space direction="vertical" size={6} className="practice-countdowns">
-                    {practiceCountdownLabels.map((label) => (
-                      <Tag color="gold" key={label}>{label}</Tag>
-                    ))}
-                  </Space>
-                )}
                 <Alert
                   className="practice-diary-callout"
                   message="Дневник практики"

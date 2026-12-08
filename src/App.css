@@ -83,6 +83,68 @@
   font-weight: 700;
 }
 
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 16px 0 20px;
+}
+
+.countdown-card {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-top: 4px solid var(--color-accent-gold-dark);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 7px 22px rgb(20 78 157 / 8%);
+}
+
+.countdown-title {
+  display: block;
+  min-height: 34px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.countdown-values {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+}
+
+.countdown-value {
+  display: grid;
+  justify-items: center;
+  min-width: 76px;
+}
+
+.countdown-value strong {
+  color: var(--color-primary-900);
+  font-size: clamp(30px, 4vw, 42px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-value span {
+  margin-top: 5px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.countdown-divider {
+  color: var(--color-accent-gold-dark);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  transform: translateY(-12px);
+}
+
 .family-law-exam-alert {
   margin: 20px 0 28px;
   border: 2px solid #a61d24;
@@ -2626,6 +2688,10 @@ button.calendar-day {
 @media (max-width: 700px) {
   .dashboard {
     padding: 16px 16px 20px;
+  }
+
+  .countdown-grid {
+    grid-template-columns: 1fr;
   }
 
   .hero {
