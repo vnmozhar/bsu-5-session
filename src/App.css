@@ -1219,6 +1219,17 @@ button.calendar-day {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.session-subject-title a,
+.session-subject-title .ant-typography {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .session-subject-title .ant-tag {
@@ -1264,18 +1275,31 @@ button.calendar-day {
   color: var(--color-text-secondary);
   font-size: 12px;
   line-height: 1.45;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .session-subject-row {
   display: grid;
   gap: 5px;
   min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .session-assessment-schedule {
   display: flex;
   flex-wrap: wrap;
   gap: 5px 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.session-assessment-schedule .ant-tag,
+.session-assessment-schedule .ant-typography {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .session-assessment-occurrence {
