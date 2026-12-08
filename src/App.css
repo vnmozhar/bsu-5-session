@@ -828,6 +828,27 @@
   min-width: 0;
 }
 
+.calendar-next-session-legend {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 10px;
+  color: #7a5a00;
+  font-size: 11px;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
+.calendar-next-session-marker {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  border: 1px dashed var(--color-accent-gold-dark);
+  border-radius: 3px;
+  background: #fff8df;
+}
+
 .calendar-navigation {
   display: flex;
   justify-content: space-between;
@@ -943,6 +964,14 @@
   background: #fffaf0;
   color: var(--color-primary-900);
   font-weight: 800;
+}
+
+.calendar-empty-day.is-next-session,
+.calendar-event-day.is-next-session {
+  border: 1px dashed var(--color-accent-gold-dark) !important;
+  background: #fff8df !important;
+  color: var(--color-primary-900);
+  font-weight: 700;
 }
 
 button.calendar-day {

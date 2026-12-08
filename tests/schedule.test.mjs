@@ -7,11 +7,13 @@ let officialSchedule
 let publicSubjects
 let scheduleOnlySubjectLinks
 let isScheduleEventVisible
+let nextSessionControls
 
 before(async () => {
   server = await createServer({ configFile: './vite.config.ts', server: { middlewareMode: true }, appType: 'custom' })
   ;({ officialSchedule } = await server.ssrLoadModule('/src/data/officialSchedule.ts'))
   ;({ publicSubjects, scheduleOnlySubjectLinks } = await server.ssrLoadModule('/src/data/publicSubjects.ts'))
+  ;({ nextSessionControls } = await server.ssrLoadModule('/src/data/publicSubjects.ts'))
   ;({ isScheduleEventVisible } = await server.ssrLoadModule('/src/data/scheduleVisibility.ts'))
 })
 
@@ -25,6 +27,15 @@ const matchingEvents = (date, subject, kind) =>
   )
 
 describe('schedule v05 data and dependent views', () => {
+  it('stores confirmed next-session control forms', () => {
+    assert.equal(nextSessionControls['Криминалистика'].type, 'Экзамен')
+    assert.equal(nextSessionControls['Криминалистика'].format, 'Экзамен. Контрольная работа и практикум для допуска')
+    assert.equal(nextSessionControls['Таможенное право'].type, 'Зачет')
+    assert.equal(nextSessionControls['Гражданский процесс'].type, 'Экзамен')
+    assert.match(nextSessionControls['Гражданский процесс'].format, /устная или письменная/)
+    assert.equal(nextSessionControls['Особенности рассмотрения экономических дел в судах'].type, 'Зачет')
+  })
+
   it('includes confirmed extramural retake days', () => {
     assert.ok(matchingEvents('2026-12-19', 'Аграрное право', 'Пересдача').some((event) =>
       event.time === '12:00' && event.instructor === 'Кузьмич Н.П.',

@@ -42,6 +42,7 @@ import {
   nextSessionRange,
   calendarRange,
   practiceRanges,
+  nextSessionControls,
   type PublicSubject,
 } from './data/publicSubjects'
 import {
@@ -146,6 +147,10 @@ function getSubjectAssessmentEvents(subject: Pick<PublicSubject, 'id' | 'name'>,
     (event.kind === 'Экзамен' || event.kind === 'Зачет') &&
     isScheduleEventVisible(event.group, selectedGroup),
   )
+}
+
+function getNextSessionControl(subject: PublicSubject) {
+  return nextSessionControls[subject.name]
 }
 
 const publicSubjectNames = new Set(publicSubjects.map((subject) => subject.name))
@@ -689,6 +694,10 @@ function CalendarGrid({
 
   return (
     <div className="calendar-grid-wrap">
+      <Text className="calendar-next-session-legend">
+        <span aria-hidden="true" className="calendar-next-session-marker" />
+        Учебные дни 8-й сессии: {formatScheduleDate(nextSessionRange.start)} - {formatScheduleDate(nextSessionRange.end)}. Расписание пока не опубликовано.
+      </Text>
       <div className="calendar-navigation" aria-label="Навигация по месяцам">
         <button
           disabled={!canMoveBack}
@@ -733,12 +742,16 @@ function CalendarGrid({
                 ...dayEvents.flatMap((event) => event.changeNotice ? [event.changeNotice] : []),
               ].join('. ')
               const isPastDate = date < today
+              const isNextSessionDay = date >= nextSessionRange.start && date <= nextSessionRange.end
+              const nextSessionTitle = isNextSessionDay
+                ? 'Учебные дни 8-й сессии, расписание пока не опубликовано'
+                : ''
 
               return dayEvents.length > 0 ? (
                 <button
-                  aria-label={ariaLabel}
+                  aria-label={[ariaLabel, nextSessionTitle].filter(Boolean).join('. ')}
                   aria-pressed={selectedDate === date}
-                  className={`calendar-day calendar-event-day${isPastDate ? ' is-past' : ''}${selectedDate === date ? ' is-selected' : ''}`}
+                  className={`calendar-day calendar-event-day${isPastDate ? ' is-past' : ''}${isNextSessionDay ? ' is-next-session' : ''}${selectedDate === date ? ' is-selected' : ''}`}
                   key={date}
                   onClick={() => onSelectDate(date)}
                   title={dayEvents
@@ -765,8 +778,8 @@ function CalendarGrid({
                 </button>
               ) : (
                 <span
-                  aria-label={`${formatScheduleDate(date)}: занятий и контролей нет`}
-                  className={`calendar-day calendar-empty-day${date < today ? ' is-past' : ''}${date === today ? ' is-today' : ''}`}
+                  aria-label={[`${formatScheduleDate(date)}: занятий и контролей нет`, nextSessionTitle].filter(Boolean).join('. ')}
+                  className={`calendar-day calendar-empty-day${date < today ? ' is-past' : ''}${date === today ? ' is-today' : ''}${isNextSessionDay ? ' is-next-session' : ''}`}
                   key={date}
                   title="Нет занятий и контролей"
                 >
@@ -2267,32 +2280,30 @@ function App() {
                     </Title>
 
                     <div className="assessment-info">
-                      <Tag
-                        color={
-                          getSubjectAssessmentEvents(subject, selectedGroup).length === 0
-                            ? 'default'
-                            : subject.assessment.type === 'Экзамен'
-                            ? 'blue'
-                            : subject.assessment.type === 'Зачет'
-                              ? 'green'
-                              : 'default'
-                        }
-                      >
-                        {getSubjectAssessmentEvents(subject, selectedGroup).length === 0
-                          ? 'Начитка'
-                          : subject.assessment.type}
-                      </Tag>
-                      {getSubjectAssessmentEvents(subject, selectedGroup).length > 0 && (
-                        <Text>{subject.assessment.format}</Text>
-                      )}
                       {(() => {
                         const assessmentEvents = getSubjectAssessmentEvents(subject, selectedGroup)
+                        const nextControl = getNextSessionControl(subject)
                         const statuses = assessmentEvents.map((event) =>
                           getScheduleEventStatus(event, today, currentTime.getHours() * 60 + currentTime.getMinutes()),
                         )
 
                         if (assessmentEvents.length === 0) {
-                          return <Text className="next-session-control-note">Тип контроля будет определен в следующей сессии.</Text>
+                          if (nextControl) {
+                            return (
+                              <>
+                                <Tag color={nextControl.type === 'Экзамен' ? 'blue' : 'green'}>
+                                  {nextControl.type} · следующая сессия
+                                </Tag>
+                                <Text>{nextControl.format}</Text>
+                              </>
+                            )
+                          }
+                          return (
+                            <>
+                              <Tag>Начитка</Tag>
+                              <Text className="next-session-control-note">Тип контроля будет определен в следующей сессии.</Text>
+                            </>
+                          )
                         }
                         if (statuses.includes('Сейчас идет')) {
                           return <Tag className="subject-assessment-status is-current" color="green">Идет аттестация</Tag>
