@@ -34,6 +34,20 @@ describe('schedule v05 data and dependent views', () => {
     assert.equal(nextSessionControls['Гражданский процесс'].type, 'Экзамен')
     assert.match(nextSessionControls['Гражданский процесс'].format, /устная или письменная/)
     assert.equal(nextSessionControls['Особенности рассмотрения экономических дел в судах'].type, 'Зачет')
+    assert.equal(nextSessionControls['Судопроизводство в экономических и третейских судах'].type, 'Зачет')
+    assert.match(nextSessionControls['Судопроизводство в экономических и третейских судах'].format, /устно/)
+    assert.equal(nextSessionControls['Исполнительное производство'].type, 'Экзамен')
+    assert.match(nextSessionControls['Исполнительное производство'].format, /Заходная 7/)
+    assert.equal(nextSessionControls['Правовое регулирование цифровых технологий в хозяйственной деятельности'].type, 'Зачет')
+    assert.match(nextSessionControls['Правовое регулирование цифровых технологий в хозяйственной деятельности'].format, /презентации/)
+    assert.equal(nextSessionControls['Судебно-следственная психология'].type, 'Зачет')
+    assert.equal(nextSessionControls['Прокурорский надзор'].type, 'Экзамен')
+    assert.equal(nextSessionControls['Цифровые права в гражданском обороте'].type, 'Зачет')
+    assert.match(nextSessionControls['Цифровые права в гражданском обороте'].format, /реферата/)
+    assert.ok(scheduleOnlySubjectLinks['Правовое регулирование цифровых технологий в хозяйственной деятельности']
+      .some(({ url }) => url.includes('1tIUW4PyhDTMklNkHX8Nkp09MvguQbOW_')))
+    assert.ok(scheduleOnlySubjectLinks['Судебно-следственная психология']
+      .some(({ url }) => url.includes('1ife7sLi9zuPMCZX9ifnZR3mNhFkj-O_I')))
   })
 
   it('includes confirmed extramural retake days', () => {
